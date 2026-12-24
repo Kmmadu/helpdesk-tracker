@@ -66,7 +66,7 @@ class Tickets {
                         <div class="ticket-meta">
                             <span>#${ticket.id}</span>
                             <span>${ticket.category}</span>
-                            <span>${ticket.reporter_name}</span>
+                            <span>${ticket.reporter?.full_name || ticket.reporter?.username || "Unknown"}</span>
                             ${ticket.assigned_to ? `<span>Assigned: ${ticket.assigned_to}</span>` : ''}
                             <span class="ticket-status status-${ticket.status.toLowerCase().replace(' ', '-')}">${ticket.status}</span>
                         </div>
@@ -96,7 +96,7 @@ class Tickets {
                     <p><strong>Status:</strong> <span class="ticket-status status-${ticket.status.toLowerCase().replace(' ', '-')}">${ticket.status}</span></p>
                     <p><strong>Priority:</strong> ${ticket.priority}</p>
                     <p><strong>Category:</strong> ${ticket.category}</p>
-                    <p><strong>Reporter:</strong> ${ticket.reporter_name}</p>
+                    <p><strong>Reporter:</strong> ${ticket.reporter?.full_name || ticket.reporter?.username || "Unknown"}</p>
                     <p><strong>Assigned To:</strong> ${ticket.assigned_to || 'Unassigned'}</p>
                     <p><strong>Description:</strong></p>
                     <p style="background:var(--bg-card);padding:12px;border-radius:6px;">${ticket.description}</p>

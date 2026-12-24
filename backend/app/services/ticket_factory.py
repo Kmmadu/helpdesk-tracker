@@ -1,13 +1,35 @@
+import secrets
 from sqlalchemy.orm import Session
 from typing import Dict, Optional
 from datetime import datetime
 import logging
-from app.models import Ticket, Activity
+from app.models import Ticket, Activity, User
+from app.auth import get_password_hash
 
 logger = logging.getLogger(__name__)
 
 class TicketFactory:
     """Factory for creating tickets from various sources"""
+    
+    @staticmethod
+    def _reporter_for(db: Session, sender: str) -> User:
+        """Return the sender's account, or a shared intake account for unknown senders."""
+        user = db.query(User).filter(User.email == sender).first()
+        if user:
+            return user
+        user = db.query(User).filter(User.username == "email-intake").first()
+        if not user:
+            user = User(
+                email="email-intake@helpdesk.example.com",
+                username="email-intake",
+                full_name="Email Intake",
+                hashed_password=get_password_hash(secrets.token_urlsafe(32)),  # nobody knows it
+                role="user",
+                is_active=False,
+            )
+            db.add(user)
+            db.flush()
+        return user
     
     @staticmethod
     def create_from_email(db: Session, email_data: Dict) -> Ticket:
@@ -27,14 +49,15 @@ class TicketFactory:
             if len(title) > 200:
                 title = title[:197] + "..."
             
+            sender = email_data.get('email_from') or email_data['reporter_name']
+
             # Create ticket
             ticket = Ticket(
                 title=title,
                 description=email_data['description'],
                 category=email_data.get('category', 'Network'),
                 priority=email_data.get('priority', 'Medium'),
-                reporter_name=email_data['reporter_name'],
-                assigned_to=email_data.get('assigned_to'),
+                reporter=TicketFactory._reporter_for(db, sender),
                 source='Email',
                 email_message_id=email_data.get('email_message_id'),
                 email_from=email_data.get('email_from'),
@@ -49,7 +72,7 @@ class TicketFactory:
             activity1 = Activity(
                 ticket_id=ticket.id,
                 action="Ticket Created Automatically",
-                description=f"Ticket created automatically from email from {ticket.reporter_name}"
+                description=f"Ticket created automatically from email from {sender}"
             )
             db.add(activity1)
             

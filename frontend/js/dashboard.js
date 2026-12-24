@@ -47,7 +47,7 @@ class Dashboard {
                         <div class="ticket-meta">
                             <span>#${ticket.id}</span>
                             <span>${ticket.category}</span>
-                            <span>${ticket.reporter_name}</span>
+                            <span>${ticket.reporter?.full_name || ticket.reporter?.username || "Unknown"}</span>
                             <span class="ticket-status status-${ticket.status.toLowerCase().replace(' ', '-')}">${ticket.status}</span>
                         </div>
                     </div>
